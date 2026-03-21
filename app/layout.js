@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       {/* Gunakan kelas latar belakang kustom di sini juga */}
       <body>{children}</body>
     </html>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import RoleTabs from "./RoleTabs";
 import GoogleButton from "./GoogleButton";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export default function AuthForm({ mode = "login", defaultRole = "buyer" }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export default function AuthForm({ mode = "login", defaultRole = "buyer" }) {
       {/* Brand */}
       <div className="text-center mb-6">
         <div className="mx-auto mb-3 grid place-items-center">
-          <img src="/images/logo.svg" alt="Makmur Logo" className="w-12 h-12" />
+          <Image src="/images/logo.svg" width={48} height={48} alt="logo" />
         </div>
         <h1 className="text-2xl text-black font-semibold">Makmur</h1>
         <p className="text-sm text-gray-600">Selamatkan makanan, hemat pengeluaran</p>
