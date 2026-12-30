@@ -1,0 +1,273 @@
+{
+  "meta": {
+    "dilatih_pada": "2026-12-30T12:35:22+00:00",
+    "sumber_data": "Genpact Food Demand Forecasting (train.csv, meal_info.csv, fulfilment_center_info.csv): 456.548 baris, 145 minggu, 51 menu, 77 titik penjualan.",
+    "model": "HistGradientBoostingRegressor pada log1p(num_orders)",
+    "pembagian": "minggu 1-130 latih, 131-145 uji",
+    "baris_latih": 407243,
+    "baris_uji": 49305,
+    "metrik_uji": {
+      "model": {
+        "rmsle": 0.593,
+        "mae": 97.9
+      },
+      "pembanding_nilai_tengah": {
+        "rmsle": 0.6408,
+        "mae": 94.4
+      }
+    },
+    "diskon_diuji": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ],
+    "peta_kategori": {
+      "Beverages": "Minuman",
+      "Salad": "Buah & Sayur",
+      "Desert": "Roti & Kue",
+      "Other Snacks": "Roti & Kue",
+      "Rice Bowl": "Siap Santap",
+      "Biryani": "Siap Santap",
+      "Pizza": "Siap Santap",
+      "Pasta": "Siap Santap",
+      "Soup": "Siap Santap",
+      "Starters": "Siap Santap",
+      "Sandwich": "Siap Santap",
+      "Fish": "Siap Santap",
+      "Seafood": "Siap Santap",
+      "Extras": "Lainnya"
+    },
+    "peringatan": "Kurva ini bentuk respons harga, bukan ramalan jumlah porsi. Data sumbernya pesan-antar luar negeri, bukan pangan surplus Indonesia. Diskon di atas dukungan_data_sampai_diskon adalah perpanjangan di luar jangkauan data dan harus dianggap perkiraan kasar."
+  },
+  "kurva": {
+    "Buah & Sayur": {
+      "diskon_acuan": 0.0,
+      "pengali_acuan": 1.0,
+      "baris_data": 28559,
+      "kategori_sumber": [
+        "Salad"
+      ],
+      "dukungan_data_sampai_diskon": 0.41,
+      "titik": [
+        {
+          "diskon": 0.0,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.1,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.2,
+          "pengali": 1.0085
+        },
+        {
+          "diskon": 0.3,
+          "pengali": 1.0469
+        },
+        {
+          "diskon": 0.4,
+          "pengali": 1.2318
+        },
+        {
+          "diskon": 0.5,
+          "pengali": 1.2318
+        },
+        {
+          "diskon": 0.6,
+          "pengali": 1.2318
+        },
+        {
+          "diskon": 0.7,
+          "pengali": 1.7547
+        }
+      ]
+    },
+    "Lainnya": {
+      "diskon_acuan": 0.0,
+      "pengali_acuan": 1.0,
+      "baris_data": 13562,
+      "kategori_sumber": [
+        "Extras"
+      ],
+      "dukungan_data_sampai_diskon": 0.599,
+      "titik": [
+        {
+          "diskon": 0.0,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.1,
+          "pengali": 1.0177
+        },
+        {
+          "diskon": 0.2,
+          "pengali": 1.0245
+        },
+        {
+          "diskon": 0.3,
+          "pengali": 1.0245
+        },
+        {
+          "diskon": 0.4,
+          "pengali": 1.0748
+        },
+        {
+          "diskon": 0.5,
+          "pengali": 1.1747
+        },
+        {
+          "diskon": 0.6,
+          "pengali": 1.3056
+        },
+        {
+          "diskon": 0.7,
+          "pengali": 1.3264
+        }
+      ]
+    },
+    "Minuman": {
+      "diskon_acuan": 0.0,
+      "pengali_acuan": 1.0,
+      "baris_data": 127890,
+      "kategori_sumber": [
+        "Beverages"
+      ],
+      "dukungan_data_sampai_diskon": 0.604,
+      "titik": [
+        {
+          "diskon": 0.0,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.1,
+          "pengali": 1.1707
+        },
+        {
+          "diskon": 0.2,
+          "pengali": 1.4176
+        },
+        {
+          "diskon": 0.3,
+          "pengali": 1.4955
+        },
+        {
+          "diskon": 0.4,
+          "pengali": 1.7401
+        },
+        {
+          "diskon": 0.5,
+          "pengali": 1.7401
+        },
+        {
+          "diskon": 0.6,
+          "pengali": 1.7434
+        },
+        {
+          "diskon": 0.7,
+          "pengali": 1.8138
+        }
+      ]
+    },
+    "Roti & Kue": {
+      "diskon_acuan": 0.0,
+      "pengali_acuan": 1.0,
+      "baris_data": 58673,
+      "kategori_sumber": [
+        "Desert",
+        "Other Snacks"
+      ],
+      "dukungan_data_sampai_diskon": 0.347,
+      "titik": [
+        {
+          "diskon": 0.0,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.1,
+          "pengali": 1.036
+        },
+        {
+          "diskon": 0.2,
+          "pengali": 1.0429
+        },
+        {
+          "diskon": 0.3,
+          "pengali": 1.1689
+        },
+        {
+          "diskon": 0.4,
+          "pengali": 1.4793
+        },
+        {
+          "diskon": 0.5,
+          "pengali": 1.632
+        },
+        {
+          "diskon": 0.6,
+          "pengali": 2.0972
+        },
+        {
+          "diskon": 0.7,
+          "pengali": 2.5485
+        }
+      ]
+    },
+    "Siap Santap": {
+      "diskon_acuan": 0.0,
+      "pengali_acuan": 1.0,
+      "baris_data": 227864,
+      "kategori_sumber": [
+        "Biryani",
+        "Fish",
+        "Pasta",
+        "Pizza",
+        "Rice Bowl",
+        "Sandwich",
+        "Seafood",
+        "Soup",
+        "Starters"
+      ],
+      "dukungan_data_sampai_diskon": 0.397,
+      "titik": [
+        {
+          "diskon": 0.0,
+          "pengali": 1.0
+        },
+        {
+          "diskon": 0.1,
+          "pengali": 1.0197
+        },
+        {
+          "diskon": 0.2,
+          "pengali": 1.0197
+        },
+        {
+          "diskon": 0.3,
+          "pengali": 1.1057
+        },
+        {
+          "diskon": 0.4,
+          "pengali": 1.2334
+        },
+        {
+          "diskon": 0.5,
+          "pengali": 1.2334
+        },
+        {
+          "diskon": 0.6,
+          "pengali": 1.2334
+        },
+        {
+          "diskon": 0.7,
+          "pengali": 1.5466
+        }
+      ]
+    }
+  }
+}

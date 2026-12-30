@@ -1,0 +1,60 @@
+{
+  "_catatan": "Satu-satunya sumber angka untuk penilaian kelayakan pangan. Dibaca oleh api/src/kelayakan.js dan ml/. Ubah di sini saja.",
+  "_sumber": {
+    "PMK2-2023": "Permenkes RI Nomor 2 Tahun 2023 tentang Peraturan Pelaksanaan PP 66/2014 tentang Kesehatan Lingkungan, Lampiran (Tempat Pengelolaan Pangan). Teks: peraturan.bpk.go.id/Details/245563",
+    "FC-2022": "FDA Food Code 2022 (versi 18 Januari 2023), Chapter 3. Teks: fda.gov/media/164194/download"
+  },
+
+  "suhu": {
+    "panas_min_c": 60,
+    "panas_min_c_sumber": ["PMK2-2023: pangan olahan siap saji berkuah disimpan dalam kondisi panas dengan suhu di atas 60 C (wadah dengan pemanas); pangan matang yang disajikan panas ditempatkan pada fasilitas penghangat pangan pada suhu 60 C atau lebih", "FC-2022 3-501.16(A)(1): 57 C (135 F) atau lebih"],
+
+    "dingin_maks_c": 5,
+    "dingin_maks_c_sumber": ["PMK2-2023: buah potong, salad dan sejenisnya disimpan dalam suhu yang aman yaitu di bawah 5 C", "FC-2022 3-501.16(A)(2): 5 C (41 F) atau kurang"],
+
+    "beku_maks_c": -18,
+    "beku_maks_c_sumber": ["PMK2-2023: bahan pangan beku yang tidak langsung digunakan harus disimpan pada suhu -18 C atau di bawahnya; kendaraan dan wadah untuk mengangkut pangan matang beku dipertahankan pada suhu -18 C atau di bawahnya"],
+
+    "zona_bahaya_c": [5, 60],
+    "zona_bahaya_sumber": ["FC-2022 3-501.16(A): di luar 5 C ke bawah atau 57 C ke atas pangan berisiko, kecuali waktu dipakai sebagai kendali (3-501.19)"],
+
+    "batas_suam_c": 21,
+    "batas_suam_c_sumber": ["FC-2022 3-501.19(C)(1): suhu pangan tidak boleh melebihi 21 C (70 F) dalam opsi 6 jam"]
+  },
+
+  "batas_waktu_jam": {
+    "ruang_dari_suhu_aman": 4,
+    "ruang_dari_suhu_aman_sumber": ["FC-2022 3-501.19(B): waktu tanpa kendali suhu maksimum 4 jam, suhu awal 5 C atau kurang / 57 C atau lebih, wadah ditandai waktu batas, lewat batas atau tanpa tanda harus dibuang"],
+
+    "ruang_dingin_terjaga": 6,
+    "ruang_dingin_terjaga_sumber": ["FC-2022 3-501.19(C): maksimum 6 jam bila suhu awal 5 C atau kurang dan suhu pangan tidak melebihi 21 C"],
+
+    "sajian_dingin_keluar": 2,
+    "sajian_dingin_keluar_sumber": ["PMK2-2023: pangan matang yang disajikan dalam keadaan dingin ditempatkan pada fasilitas pendingin; jika suhu di bawah 10 C, pastikan bahwa waktu maksimum untuk mengeluarkan makanan adalah 2 jam"],
+
+    "dingin_maks_hari": 7,
+    "dingin_maks_hari_sumber": ["FC-2022 3-501.17(A): pangan siap santap yang didinginkan dan disimpan lebih dari 24 jam ditandai tanggal, maksimum 7 hari pada 5 C atau kurang, hari penyiapan dihitung sebagai hari ke-1"],
+
+    "pendinginan_57_ke_21": 2,
+    "pendinginan_57_ke_5_total": 6,
+    "pendinginan_sumber": ["FC-2022 3-501.14(A): didinginkan dalam 2 jam dari 57 C ke 21 C, dan total 6 jam dari 57 C ke 5 C atau kurang"]
+  },
+
+  "_catatan_mutu": "Angka di bawah ini BUKAN dari regulasi. Ini batas mutu internal Makmur agar surplus dijual selagi masih enak, lebih ketat atau sama dengan batas keamanan di atas. Boleh disetel tiap vendor.",
+  "batas_mutu_jam": {
+    "Siap Santap": { "panas": 4, "dingin": 24, "beku": 168, "ruang": 4 },
+    "Roti & Kue": { "panas": 6, "dingin": 72, "beku": 336, "ruang": 12 },
+    "Minuman": { "panas": 4, "dingin": 24, "beku": 168, "ruang": 2 },
+    "Buah & Sayur": { "panas": 2, "dingin": 24, "beku": 168, "ruang": 2 },
+    "Lainnya": { "panas": 4, "dingin": 24, "beku": 168, "ruang": 4 }
+  },
+
+  "kategori_wajib_dingin": ["Buah & Sayur"],
+  "kategori_wajib_dingin_sumber": ["PMK2-2023: buah potong, salad dan sejenisnya disimpan dalam suhu yang aman yaitu di bawah 5 C (lemari pendingin) atau di wadah bersuhu dingin/coolbox"],
+
+  "ambang_status": {
+    "_catatan": "Sisa waktu terhadap batas konsumsi yang membuat produk ditandai 'segera'. Batasnya inklusif: tepat di angka ini sudah dihitung 'segera', bukan 'layak'.",
+    "segera_jika_sisa_menit_kurang_dari_sama_dengan": 60,
+    "segera_jika_sisa_rasio_kurang_dari_sama_dengan": 0.25
+  }
+}
