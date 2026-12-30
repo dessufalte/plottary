@@ -9,6 +9,7 @@ import { Icon } from "@iconify/react";
 
 import { Memuat, Gagal } from "../../components/keadaan";
 import { api, rupiah } from "@/lib/api";
+import { FormLapor, RantaiVoucher } from "./lapor";
 
 const ASPEK = [
   ["rasa", "Rasa"],
@@ -216,6 +217,16 @@ export default function VoucherPage({ params }) {
                   Kirim Ulasan
                 </button>
               </form>
+            )}
+            <RantaiVoucher rantai={voucher.rantai} />
+
+            {voucher.status !== "aktif" && (
+              <FormLapor
+                kode={kode}
+                email={voucher.email}
+                sudahDilaporkan={voucher.sudah_dilaporkan}
+                onSelesai={ambil}
+              />
             )}
           </>
         )}

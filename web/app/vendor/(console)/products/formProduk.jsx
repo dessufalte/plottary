@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 
 import { api, rupiah } from "@/lib/api";
+import KameraProduk from "./kameraProduk";
 
 const KATEGORI = ["Siap Santap", "Roti & Kue", "Minuman", "Buah & Sayur", "Lainnya"];
 
@@ -39,7 +40,6 @@ export default function FormProduk({ awal, produkId }) {
     kupon: String(awal?.kupon ?? 1),
     stok: awal?.stok != null ? String(awal.stok) : "",
     berat_gram: awal?.berat_gram ? String(awal.berat_gram) : "",
-    foto_url: awal?.foto_url ?? "",
     dimasak_pada: untukInput(awal?.dimasak_pada),
     mode_simpan: awal?.mode_simpan ?? "",
     suhu_c: awal?.suhu_c != null ? String(awal.suhu_c) : "",
@@ -49,6 +49,7 @@ export default function FormProduk({ awal, produkId }) {
   const [rincian, setRincian] = useState([]);
   const [sibuk, setSibuk] = useState(false);
   const [saran, setSaran] = useState(null);
+  const [foto, setFoto] = useState(null);
 
   const ubah = (e) => {
     const { name, value, type, checked } = e.target;
@@ -79,15 +80,14 @@ export default function FormProduk({ awal, produkId }) {
     setSibuk(true);
 
     const muatan = {
-      nama: form.nama.trim(),
+      nama: form.nama,
+      foto_id: foto?.foto_id,
       kategori: form.kategori,
-      deskripsi: form.deskripsi.trim(),
       harga_normal: Number(form.harga_normal),
       harga_hemat: Number(form.harga_hemat),
       kupon: Number(form.kupon) || 1,
       stok: Number(form.stok),
       berat_gram: Number(form.berat_gram) || 0,
-      foto_url: form.foto_url.trim(),
       dimasak_pada: new Date(form.dimasak_pada).toISOString(),
       mode_simpan: form.mode_simpan,
       suhu_c: form.suhu_c === "" ? null : Number(form.suhu_c),
@@ -133,9 +133,6 @@ export default function FormProduk({ awal, produkId }) {
         <section className="rounded-2xl border bg-white p-5 shadow-sm">
           <h3 className="mb-4 font-semibold text-gray-800">Informasi Produk</h3>
 
-          <label htmlFor="nama" className="mb-2 block text-sm font-medium text-gray-700">Nama Produk *</label>
-          <input id="nama" name="nama" value={form.nama} onChange={ubah} className={`mb-4 ${kelasInput}`} placeholder="Contoh: Nasi Goreng Spesial" required />
-
           <label htmlFor="kategori" className="mb-2 block text-sm font-medium text-gray-700">Kategori *</label>
           <select id="kategori" name="kategori" value={form.kategori} onChange={ubah} className={`mb-4 ${kelasInput}`} required>
             <option value="">Pilih kategori</option>
@@ -144,8 +141,51 @@ export default function FormProduk({ awal, produkId }) {
             ))}
           </select>
 
-          <label htmlFor="deskripsi" className="mb-2 block text-sm font-medium text-gray-700">Deskripsi</label>
-          <textarea id="deskripsi" name="deskripsi" value={form.deskripsi} onChange={ubah} rows={3} className={kelasInput} placeholder="Jelaskan isi, bahan, dan kondisi produk." />
+          {/* Nama tidak diketik vendor. Sistem mengusulkan dari foto, vendor
+              memilih. Kalau tidak ada yang cocok, fotonya yang harus diulang --
+              itulah yang membuat nama selalu menggambarkan produk aslinya. */}
+          <fieldset className="mt-4">
+            <legend className="mb-2 block text-sm font-medium text-gray-700">Nama Produk *</legend>
+            {ubahan ? (
+              <p className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm text-gray-700">{form.nama}</p>
+            ) : !foto ? (
+              <p className="text-sm text-gray-500">Potret produknya dulu, nanti nama usulannya muncul di sini.</p>
+            ) : (
+              <div className="space-y-2">
+                {(foto.kandidat_nama ?? []).map((k) => (
+                  <label
+                    key={k.nama}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-2.5 text-sm ${
+                      form.nama === k.nama ? "border-emerald-400 bg-emerald-50" : "bg-gray-50"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-gray-800">
+                      <input
+                        type="radio"
+                        name="nama"
+                        value={k.nama}
+                        checked={form.nama === k.nama}
+                        onChange={ubah}
+                        className="h-4 w-4 text-emerald-600"
+                        required
+                      />
+                      {k.nama}
+                      <span className="text-xs text-gray-400">{k.kategori}</span>
+                    </span>
+                    <span className="text-xs text-gray-500">{Math.round(k.keyakinan * 100)}%</span>
+                  </label>
+                ))}
+                <p className="text-xs text-gray-500">
+                  Tidak ada yang cocok? Foto ulang dengan sudut atau pencahayaan lain.
+                </p>
+              </div>
+            )}
+          </fieldset>
+
+          <p className="mt-4 text-xs text-gray-500">
+            Deskripsi produk ditulis sistem dari waktu matang, suhu simpan dan hasil pemeriksaan foto, jadi tidak bisa
+            diketik sendiri.
+          </p>
         </section>
 
         {/* Bagian inilah yang menentukan apakah produk boleh tayang. */}
@@ -215,10 +255,6 @@ export default function FormProduk({ awal, produkId }) {
               <input id="berat_gram" type="number" min="0" step="1" name="berat_gram" value={form.berat_gram} onChange={ubah} className={kelasInput} placeholder="350" />
               <p className="mt-1 text-xs text-gray-500">Dipakai menghitung makanan yang diselamatkan.</p>
             </div>
-            <div>
-              <label htmlFor="foto_url" className="mb-2 block text-sm font-medium text-gray-700">URL Foto</label>
-              <input id="foto_url" name="foto_url" value={form.foto_url} onChange={ubah} className={kelasInput} placeholder="/images/nasiGorengSpesial.png" />
-            </div>
           </div>
 
           {diskon && (
@@ -247,19 +283,27 @@ export default function FormProduk({ awal, produkId }) {
       </div>
 
       <aside className="space-y-6">
-        <section className="rounded-2xl border bg-white p-5 shadow-sm">
-          <h3 className="mb-3 font-semibold text-gray-800">Pratinjau Foto</h3>
-          <div className="h-48 w-full overflow-hidden rounded-xl bg-gray-100">
-            {form.foto_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- pratinjau URL bebas yang diketik vendor
-              <img src={form.foto_url} alt="Pratinjau" className="h-full w-full object-cover" />
-            ) : (
-              <div className="grid h-full place-items-center text-gray-300">
-                <Icon icon="mdi:image-outline" width={40} />
-              </div>
-            )}
-          </div>
-        </section>
+        {!ubahan && (
+          <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            <h3 className="mb-1 font-semibold text-gray-800">Foto Produk *</h3>
+            <p className="mb-3 text-xs text-gray-500">
+              Pilih kategori dulu, lalu potret produknya. Nama produk diambil dari foto ini.
+            </p>
+            <KameraProduk
+              kategori={form.kategori}
+              hasil={foto}
+              onFoto={(h) => {
+                setFoto(h);
+                // Nama dikosongkan: kandidatnya berubah mengikuti foto baru.
+                setForm((f) => ({ ...f, nama: "" }));
+              }}
+              onBatal={() => {
+                setFoto(null);
+                setForm((f) => ({ ...f, nama: "" }));
+              }}
+            />
+          </section>
+        )}
 
         {ubahan && (
           <section className="rounded-2xl border bg-white p-5 shadow-sm">

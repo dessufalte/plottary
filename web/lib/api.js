@@ -102,7 +102,14 @@ export const api = {
     transaksi: () => panggil("/api/vendor/orders", { auth: true }),
     tukar: (kode) => panggil(`/api/vendor/orders/${kode}/redeem`, { method: "POST", auth: true }),
     saranHarga: (id) => panggil(`/api/vendor/products/${id}/pricing`, { auth: true }),
+    unggahFoto: (body) => panggil("/api/vendor/photos", { method: "POST", body, auth: true }),
+    layananFoto: () => panggil("/api/vendor/photos/sehat", { auth: true }),
+    laporan: () => panggil("/api/vendor/reports", { auth: true }),
   },
+  sebabLapor: () => panggil("/api/reports/sebab"),
+  lapor: (body) => panggil("/api/reports", { method: "POST", body }),
+  rantai: (kode) => panggil(`/api/rantai/${kode}`),
+  periksaRantai: () => panggil("/api/rantai/verifikasi"),
 };
 
 export const rupiah = (n) =>

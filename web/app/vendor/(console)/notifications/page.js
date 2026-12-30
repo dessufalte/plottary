@@ -9,8 +9,22 @@ import { Icon } from "@iconify/react";
 import { Memuat, Gagal, Kosong } from "../../../components/keadaan";
 import { api, sisaWaktu } from "@/lib/api";
 
-function susun(stat, transaksi) {
+function susun(stat, transaksi, laporan) {
   const keluar = [];
+
+  // Laporan pembeli paling atas: ini satu-satunya kabar yang datang dari orang
+  // yang benar-benar menerima makanannya, bukan dari hitungan kami.
+  for (const l of laporan) {
+    keluar.push({
+      id: `lapor-${l.id}`,
+      tingkat: "penting",
+      judul: `Laporan pembeli: ${l.sebab_teks}`,
+      isi: `"${l.produk}" dilaporkan pembeli. ${l.isi || "Tanpa catatan tambahan."}${
+        l.aktif ? "" : " Produk ini sudah berhenti tayang."
+      }`,
+      aksi: { label: "Lihat Produk", href: `/vendor/products/${l.product_id}/edit` },
+    });
+  }
 
   for (const p of stat.perlu_perhatian) {
     keluar.push({
@@ -72,8 +86,12 @@ export default function NotificationsPage() {
   const ambil = useCallback(async () => {
     setGalat("");
     try {
-      const [stat, { transaksi }] = await Promise.all([api.vendor.statistik(), api.vendor.transaksi()]);
-      setDaftar(susun(stat, transaksi));
+      const [stat, { transaksi }, { laporan }] = await Promise.all([
+        api.vendor.statistik(),
+        api.vendor.transaksi(),
+        api.vendor.laporan(),
+      ]);
+      setDaftar(susun(stat, transaksi, laporan ?? []));
     } catch (err) {
       setGalat(err.message);
     }

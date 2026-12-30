@@ -7,9 +7,13 @@ konsumsinya dari waktu matang dan suhu simpan, dan berhenti tayang sendiri saat 
 ```
 web/      Next.js 16 (App Router) — tampilan pembeli dan konsol vendor
 api/      Express 5 + SQLite (node:sqlite) — API dan mesin kelayakan
-ml/       Python — model respons harga untuk saran diskon
-shared/   aturan-pangan.json — satu sumber angka keamanan pangan untuk api/ dan ml/
+ml/       Python — model respons harga, dan layanan pemeriksaan foto produk
+shared/   aturan-pangan.json + nama-makanan.json — angka keamanan pangan dan daftar nama
 ```
+
+Berjalan sebagai **dua proses**: `api/` (Node) dan `ml/layanan_foto.py` (Python). Modelnya
+PyTorch dan butuh ±2 menit untuk dimuat, jadi tidak bisa dijalankan sekali per unggahan.
+Tanpa layanan foto hidup, produk baru tidak bisa didaftarkan; sisa aplikasi tetap jalan.
 
 ## Jalankan
 
@@ -35,17 +39,20 @@ Login vendor contoh: `owner@warungberkah.com` / `rahasia123` (juga `owner@rotise
 Kupon contoh: `MAKMUR-A1B2C3D4` atas nama `pembeli@contoh.com`.
 
 ```bash
-cd api && npm test          # 41 tes: mesin kelayakan, alur beli-tukar-ulas, saran harga
+cd api && npm test          # 51 tes: kelayakan, alur beli-tukar-ulas, saran harga, aturan foto, rantai
+
+# 3. Layanan foto (wajib untuk mendaftarkan produk baru)
+cd ml && python -I layanan_foto.py
 ```
 
 ## Dua "model" yang berbeda
 
-| | Kelayakan konsumsi | Saran harga |
-|---|---|---|
-| Letak | `api/src/kelayakan.js` | `ml/latih_penjualan.py` → `api/src/harga.js` |
-| Jenis | mesin aturan, bukan model statistik | gradient boosting pada data nyata |
-| Dasar | Permenkes 2/2023 + FDA Food Code 2022 | 456.548 baris permintaan makanan |
-| Keluaran | `layak` / `segera` / `tolak` + alasan berdasar pasal | kurva respons diskon per kategori |
+| | Kelayakan konsumsi | Saran harga | Pemeriksaan foto |
+|---|---|---|---|
+| Letak | `api/src/kelayakan.js` | `ml/latih_penjualan.py` → `api/src/harga.js` | `ml/layanan_foto.py` |
+| Jenis | mesin aturan, bukan model statistik | gradient boosting pada data nyata | DINOv2 + kepala terlatih, dan CLIP zero-shot |
+| Dasar | Permenkes 2/2023 + FDA Food Code 2022 | 456.548 baris permintaan makanan | 1.600 foto buah segar/busuk (CC-BY-4.0) |
+| Keluaran | `layak` / `segera` / `tolak` + alasan berdasar pasal | kurva respons diskon per kategori | tiga kandidat nama, kategori, tanda kerusakan |
 
 Kelayakan sengaja **bukan** model yang dilatih: hasilnya harus bisa dipertanggungjawabkan ke
 regulasi, bukan ke data latih. Tiap penolakan menyebut aturannya. Angkanya ada di
@@ -53,6 +60,58 @@ regulasi, bukan ke data latih. Tiap penolakan menyebut aturannya. Angkanya ada d
 
 Saran harga sebaliknya memang dilatih — lihat [`ml/README.md`](ml/README.md), termasuk batasan
 datanya.
+
+## Foto produk, nama, dan deskripsi
+
+Produk tidak bisa didaftarkan tanpa memotret langsung di halaman tambah produk. Dari foto itu:
+
+- **Nama** dipilih vendor dari tiga kandidat yang diusulkan sistem, tidak diketik sendiri. Kalau
+  tidak ada yang cocok, fotonya harus diulang. Pada uji kami top-1 hanya benar 58%, tapi top-3
+  benar 100% — itulah kenapa vendor memilih, bukan menerima satu tebakan.
+- **Deskripsi** ditulis sistem dari waktu matang, suhu simpan dan hasil pemeriksaan foto. Vendor
+  tidak bisa menulis "masih segar banget" di atas makanan yang sudah lewat batas.
+- **Tanda kerusakan** diperiksa untuk buah utuh: akurasi 98,5% / AUC 0,999 pada 328 foto yang
+  kelompoknya tidak pernah dilatih (foto nyaris kembar dikelompokkan lebih dulu, supaya angkanya
+  tidak menipu). Untuk masakan matang pemeriksaan ini **dilewati**, bukan dikarang.
+
+### Yang bisa dan tidak bisa dijamin
+
+| | |
+|---|---|
+| Bisa | foto sampai ke server pada waktu tertentu (cap waktu server, bukan perangkat vendor) |
+| Bisa | foto belum pernah dipakai vendor yang sama (jarak fitur DINOv2) |
+| Bisa | isinya makanan, kira-kira makanan apa, cocok atau tidak dengan kategori |
+| Bisa | ada tanda kerusakan terlihat (buah utuh saja) |
+| **Tidak** | foto benar-benar diambil langsung saat itu juga |
+| **Tidak** | makanannya aman dimakan |
+
+Yang kelima tidak bisa dijamin di web mana pun: kamera virtual, atau memotret layar yang
+menampilkan foto lama, akan lolos. Antarmuka hanya membuka kamera dan menutup jalur galeri
+sebagai penghalang; yang menjaga sebenarnya adalah gabungan cap waktu, penolakan foto daur
+ulang, dan laporan pembeli.
+
+Yang keenam tidak bisa dijamin oleh foto apa pun: bakteri berbahaya tidak mengubah tampilan
+makanan. Karena itu pemeriksaan foto hanya boleh **menolak**, tidak pernah meluluskan, dan
+digabung dengan mesin kelayakan pakai DAN, tidak pernah ATAU.
+
+## Laporan pembeli
+
+Hanya pembeli yang benar-benar menukar voucher yang bisa melapor, satu laporan per voucher.
+Produk berhenti tayang sendiri kalau dilaporkan dua pembeli berbeda, atau satu laporan dengan
+sebab "tanda kerusakan". Vendor melihat isi laporan di `/vendor/notifications` tapi **tidak**
+melihat email pelapor, supaya pembeli tidak sungkan melapor.
+
+## Tiket: rantai hash, bukan blockchain
+
+Tiap langkah voucher (terbit, ditukar, kedaluwarsa) dicatat di tabel `rantai` dengan hash
+SHA-256 yang memuat hash langkah sebelumnya. Siapa pun bisa memeriksa tanpa login di
+`GET /api/rantai/verifikasi`.
+
+Ini **bukan** blockchain: tidak ada jaringan, konsensus, dompet, atau biaya gas. Yang dijamin
+cuma satu, dan itu memang yang dibutuhkan tiket — tidak ada baris yang bisa diubah atau dihapus
+diam-diam tanpa merusak seluruh hash sesudahnya. Yang **tidak** dijamin: pemilik server masih
+bisa menulis ulang seluruh rantai dari awal. Untuk menutup itu perlu penjangkaran harian ke
+luar, dan itu belum ada.
 
 ## Alur pembelian
 
@@ -71,7 +130,12 @@ dinonaktifkan, supaya voucher yang sudah dibeli tetap sah.
   dipakai nyata, kupon harus diterbitkan dari notifikasi penyedia pembayaran, bukan dari
   permintaan pembeli. Tandanya ada di respons API (`simulasi_pembayaran`) dan di halaman kupon.
 - **Email.** ID kupon hanya ditampilkan di layar, belum dikirim ke email.
-- **Foto produk.** Vendor memasukkan URL; belum ada unggahan berkas.
+- **Penjangkaran rantai.** Rantai hash belum dijangkar ke luar, jadi tahan terhadap perubahan
+  satu baris, bukan terhadap penulisan ulang total oleh pemilik server.
+- **Kerusakan pada masakan matang.** Model kerusakan hanya dilatih pada foto buah utuh; dataset
+  publik untuk makanan matang praktis tidak ada. Untuk kategori lain pemeriksaan ini dilewati.
+- **Daftar nama.** 49 nama di `shared/nama-makanan.json`. Menambah nama tidak perlu melatih
+  ulang apa pun (pencocokannya zero-shot), tapi makanan di luar daftar belum bisa dinamai.
 
 ## Riwayat
 

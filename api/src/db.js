@@ -94,7 +94,50 @@ CREATE TABLE IF NOT EXISTS sales_daily (
   harga_hemat INTEGER NOT NULL,
   PRIMARY KEY (product_id, tanggal)
 );
+
+-- Rantai hash kejadian voucher. Lihat src/rantai.js. Tidak pernah diubah atau
+-- dihapus: satu-satunya operasi yang sah adalah menambah di ujung.
+CREATE TABLE IF NOT EXISTS rantai (
+  urut         INTEGER PRIMARY KEY,
+  waktu        TEXT NOT NULL,
+  jenis        TEXT NOT NULL,
+  voucher_kode TEXT NOT NULL,
+  muatan       TEXT NOT NULL,
+  hash_sebelum TEXT NOT NULL,
+  hash         TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_rantai_voucher ON rantai(voucher_kode);
+
+-- Foto produk, dengan cap waktu server dan hasil pemeriksaan modelnya.
+CREATE TABLE IF NOT EXISTS photos (
+  id            TEXT PRIMARY KEY,
+  vendor_id     TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+  berkas        TEXT NOT NULL,
+  -- Cap waktu SERVER, bukan dari perangkat vendor: itu satu-satunya waktu yang
+  -- tidak bisa diatur oleh yang mengunggah.
+  diterima_pada TEXT NOT NULL,
+  sidik         TEXT NOT NULL,
+  analisa       TEXT NOT NULL,
+  dipakai_oleh  TEXT REFERENCES products(id)
+);
+CREATE INDEX IF NOT EXISTS idx_photos_vendor ON photos(vendor_id);
+
+-- Laporan pembeli atas sebuah produk.
+CREATE TABLE IF NOT EXISTS reports (
+  id          TEXT PRIMARY KEY,
+  product_id  TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  vendor_id   TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+  order_kode  TEXT NOT NULL REFERENCES orders(kode),
+  email       TEXT NOT NULL,
+  sebab       TEXT NOT NULL,
+  isi         TEXT NOT NULL DEFAULT '',
+  dibuat_pada TEXT NOT NULL,
+  -- Satu voucher satu laporan: mencegah satu orang menenggelamkan produk sendirian.
+  UNIQUE (order_kode)
+);
+CREATE INDEX IF NOT EXISTS idx_reports_product ON reports(product_id);
 `;
+
 
 export function bukaDb(path = process.env.DB_PATH || "data/makmur.db") {
   const berkas = resolve(AKAR, path);

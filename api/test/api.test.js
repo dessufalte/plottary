@@ -42,8 +42,45 @@ const panggil = async (jalan, opsi = {}) => {
   return { status: res.status, body: await res.json() };
 };
 
+/**
+ * Menyuntik satu baris foto yang sudah "diperiksa" langsung ke basis data.
+ *
+ * Uji ini tidak memanggil layanan Python: memuat model butuh dua menit dan uji
+ * jadi bergantung pada proses luar. Yang diuji di sini adalah aturan API-nya --
+ * foto wajib, nama harus dari kandidat, foto tidak boleh basi atau dipakai dua
+ * kali. Ketepatan modelnya sendiri diukur di ml/latih_foto.py, bukan di sini.
+ */
+const sisipFoto = (ubah = {}) => {
+  const id = `foto-uji-${Math.random().toString(36).slice(2, 10)}`;
+  const analisa = {
+    makanan: true,
+    keyakinan_makanan: 0.97,
+    kandidat_nama: [
+      { nama: "Nasi Goreng", kategori: "Siap Santap", keyakinan: 0.8 },
+      { nama: "Mie Goreng", kategori: "Siap Santap", keyakinan: 0.1 },
+      { nama: "Apel", kategori: "Buah & Sayur", keyakinan: 0.03 },
+    ],
+    kerusakan: { diperiksa: false, sebab: "bukan buah" },
+    foto_daur_ulang: false,
+    ...ubah.analisa,
+  };
+  db.prepare(
+    `INSERT INTO photos (id, vendor_id, berkas, diterima_pada, sidik, analisa)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    ubah.vendorId ?? vendorId,
+    `${id}.jpg`,
+    ubah.diterima_pada ?? new Date().toISOString(),
+    JSON.stringify([]),
+    JSON.stringify(analisa),
+  );
+  return id;
+};
+
 const produkBaru = (ubah = {}) => ({
-  nama: "Nasi Goreng Uji",
+  nama: "Nasi Goreng",
+  foto_id: sisipFoto(),
   kategori: "Siap Santap",
   deskripsi: "Untuk pengujian",
   harga_normal: 35000,
@@ -143,7 +180,7 @@ test("produk yang sudah lewat batas tidak muncul di katalog", async () => {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
     body: produkBaru({
-      nama: "Nasi Basi Uji",
+      nama: "Mie Goreng",
       mode_simpan: "ruang",
       suhu_c: 30,
       dimasak_pada: new Date(Date.now() - 9 * 3_600_000).toISOString(),
@@ -277,7 +314,8 @@ test("dasbor vendor menghitung penjualan dan menandai produk bermasalah", async 
   assert.equal(body.total_pemasukan, 15000);
   assert.equal(body.makanan_diselamatkan_kg, 0.4);
   assert.equal(body.rating, 5);
-  assert.ok(body.perlu_perhatian.some((p) => p.nama === "Nasi Basi Uji"));
+  // Nama kini datang dari kandidat foto, jadi yang dicocokkan statusnya.
+  assert.ok(body.perlu_perhatian.some((p) => p.status === "tolak"));
 });
 
 test("vendor lain tidak bisa mengubah produk milik orang", async () => {
@@ -297,7 +335,7 @@ test("hapus produk hanya menonaktifkan", async () => {
   const buat = await panggil("/api/vendor/products", {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
-    body: produkBaru({ nama: "Untuk Dihapus" }),
+    body: produkBaru({ nama: "Mie Goreng" }),
   });
   const hapus = await panggil(`/api/vendor/products/${buat.body.id}`, {
     method: "DELETE",
@@ -314,4 +352,117 @@ test("rute yang tidak ada menjawab 404 JSON", async () => {
   const { status, body } = await panggil("/api/entah");
   assert.equal(status, 404);
   assert.ok(body.error);
+});
+
+// ---------------------------------------------------------- aturan foto baru
+
+test("produk tanpa foto ditolak", async () => {
+  const { foto_id, ...tanpaFoto } = produkBaru();
+  assert.ok(foto_id);
+  const { status, body } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: tanpaFoto,
+  });
+  assert.equal(status, 400);
+  assert.match(body.error, /foto_id wajib/);
+});
+
+test("nama di luar kandidat foto ditolak", async () => {
+  const { status, body } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ nama: "Rendang Spesial Bu Imas" }),
+  });
+  assert.equal(status, 400);
+  assert.match(body.error, /kandidat/);
+});
+
+test("foto yang sudah basi ditolak", async () => {
+  const basi = sisipFoto({ diterima_pada: new Date(Date.now() - 30 * 60_000).toISOString() });
+  const { status, body } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ foto_id: basi }),
+  });
+  assert.equal(status, 400);
+  assert.match(body.error, /menit/);
+});
+
+test("satu foto tidak bisa dipakai dua produk", async () => {
+  const sekali = sisipFoto();
+  const pertama = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ foto_id: sekali }),
+  });
+  assert.equal(pertama.status, 201);
+
+  const kedua = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ foto_id: sekali }),
+  });
+  assert.equal(kedua.status, 400);
+  assert.match(kedua.body.error, /sudah dipakai/);
+});
+
+test("foto bertanda kerusakan tidak bisa dijual", async () => {
+  const rusak = sisipFoto({
+    analisa: {
+      kandidat_nama: [{ nama: "Apel", kategori: "Buah & Sayur", keyakinan: 0.9 }],
+      kerusakan: { diperiksa: true, rusak: true, peluang_rusak: 0.98 },
+    },
+  });
+  const { status, body } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ foto_id: rusak, nama: "Apel", kategori: "Buah & Sayur" }),
+  });
+  assert.equal(status, 400);
+  assert.match(body.error, /kerusakan/);
+});
+
+test("foto yang bukan makanan ditolak", async () => {
+  const bukan = sisipFoto({ analisa: { makanan: false, keyakinan_makanan: 0.2 } });
+  const { status } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ foto_id: bukan }),
+  });
+  assert.equal(status, 400);
+});
+
+test("deskripsi ditulis sistem, bukan vendor", async () => {
+  const { status, body } = await panggil("/api/vendor/products", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: produkBaru({ deskripsi: "DIKETIK VENDOR, SEHARUSNYA DIABAIKAN" }),
+  });
+  assert.equal(status, 201);
+  assert.ok(!body.deskripsi.includes("DIKETIK VENDOR"), "deskripsi vendor tidak boleh dipakai");
+  assert.match(body.deskripsi, /disusun otomatis/);
+  assert.ok(body.foto_url.startsWith("/foto/"), "foto_url harus menunjuk foto yang diunggah");
+});
+
+// --------------------------------------------------------------- rantai hash
+
+test("rantai voucher sah dan bisa diperiksa siapa saja", async () => {
+  const { status, body } = await panggil("/api/rantai/verifikasi");
+  assert.equal(status, 200);
+  assert.equal(body.sah, true, "rantai harus utuh");
+  assert.ok(body.diperiksa > 0, "harus ada mata rantai yang diperiksa");
+});
+
+test("mengubah satu baris rantai langsung ketahuan", async () => {
+  const baris = db.prepare("SELECT urut, muatan FROM rantai ORDER BY urut LIMIT 1").get();
+  db.prepare("UPDATE rantai SET muatan = ? WHERE urut = ?").run('{"dipalsukan":true}', baris.urut);
+
+  const { body } = await panggil("/api/rantai/verifikasi");
+  assert.equal(body.sah, false, "perubahan diam-diam harus terdeteksi");
+  assert.equal(body.rusak_di, baris.urut);
+
+  db.prepare("UPDATE rantai SET muatan = ? WHERE urut = ?").run(baris.muatan, baris.urut);
+  const pulih = await panggil("/api/rantai/verifikasi");
+  assert.equal(pulih.body.sah, true, "setelah dikembalikan harus sah lagi");
 });
