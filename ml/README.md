@@ -71,7 +71,7 @@ Contoh hasil latihan terakhir, pengali di diskon 70%:
   memaksimalkan pemasukan selalu berujung "jual harga penuh". Karena itu `api/src/harga.js`
   memakai tujuan lain: diskon paling kecil yang diperkirakan masih menghabiskan stok sebelum
   batas konsumsi — porsi yang tidak terjual nilainya nol, bukan tetap.
-- **Laju dasar per produk masih tebakan** (25% stok laku di harga normal) selama produk belum
+- **Laju dasar per produk masih tebakan** (10% stok laku tiap jam di harga normal) selama produk belum
   punya riwayat penjualan sendiri. Ini diakui di respons API, dan diganti laju nyata begitu
   `sales_daily` punya cukup riwayat.
 

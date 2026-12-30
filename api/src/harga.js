@@ -10,9 +10,11 @@ import { fileURLToPath } from "node:url";
 
 const BERKAS = fileURLToPath(new URL("../../ml/models/model-penjualan.json", import.meta.url));
 
-// Bagian stok yang dianggap laku di harga normal selama sisa waktu, saat produk
-// belum punya riwayat penjualan sendiri.
-const SEBAGIAN_LAKU_TANPA_DISKON = 0.25;
+// Laju dugaan saat produk belum punya riwayat: bagian stok yang dianggap laku
+// tiap jam di harga normal. Harus laju per jam, bukan bagian dari sisa waktu --
+// kalau dibagi sisa waktu, sisa waktunya saling meniadakan dan saran harganya
+// jadi sama saja untuk 6 jam lagi dan 2 jam lagi.
+const BAGIAN_STOK_LAKU_PER_JAM = 0.1;
 
 let model = null;
 let dimuatPada = 0;
@@ -79,7 +81,7 @@ export function sarankanHarga(produk, lajuDasarPerJam) {
   // asumsi, bukan hasil model, dan dinyatakan begitu di keluaran.
   // shortcut: SEBAGIAN_LAKU_TANPA_DISKON ditebak, bukan diukur; ganti dengan laju
   // nyata per produk begitu sales_daily punya riwayat yang cukup.
-  const laju = lajuDasarPerJam ?? (stok * SEBAGIAN_LAKU_TANPA_DISKON) / Math.max(1, jamTersisa);
+  const laju = lajuDasarPerJam ?? stok * BAGIAN_STOK_LAKU_PER_JAM;
 
   const pilihan = m.meta.diskon_diuji.map((diskon) => {
     const harga = Math.max(500, Math.round((produk.harga_normal * (1 - diskon)) / 500) * 500);
@@ -121,9 +123,9 @@ export function sarankanHarga(produk, lajuDasarPerJam) {
       : "Tidak ada diskon yang diuji yang diperkirakan sanggup menghabiskan stok, jadi dipakai yang terdalam.",
     catatan:
       lajuDasarPerJam == null
-        ? `Produk ini belum punya riwayat penjualan. Diasumsikan di harga normal hanya ${Math.round(
-            SEBAGIAN_LAKU_TANPA_DISKON * 100,
-          )}% stok yang laku sampai batas waktu; kurva diskonnya dari model, angka awal ini tebakan.`
+        ? `Produk ini belum punya riwayat penjualan. Diasumsikan di harga normal sekitar ${Math.round(
+            BAGIAN_STOK_LAKU_PER_JAM * 100,
+          )}% stok laku tiap jam; kurva diskonnya dari model, laju awal ini tebakan.`
         : "Laju penjualan diambil dari riwayat produk ini.",
   };
 }

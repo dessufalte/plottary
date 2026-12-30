@@ -59,3 +59,14 @@ test("kategori yang tidak ada di model jatuh ke kurva cadangan", { skip: !ada },
   const h = sarankanHarga(produk({ kategori: "Kategori Antah Berantah" }));
   assert.ok(h.pilihan.length > 1);
 });
+
+test("sisa waktu berpengaruh pada perkiraan terjual", { skip: !ada }, () => {
+  // Pernah keliru: laju dugaan dibagi sisa waktu, jadi sisa waktunya saling
+  // meniadakan dan 6 jam lagi sama saja dengan 2 jam lagi.
+  const lama = sarankanHarga(produk({ kelayakan: { sisaMenit: 360 } }));
+  const mepet = sarankanHarga(produk({ kelayakan: { sisaMenit: 120 } }));
+  assert.ok(
+    lama.pilihan[0].perkiraan_terjual > mepet.pilihan[0].perkiraan_terjual,
+    `waktu lebih panjang harus terjual lebih banyak (${lama.pilihan[0].perkiraan_terjual} vs ${mepet.pilihan[0].perkiraan_terjual})`,
+  );
+});
